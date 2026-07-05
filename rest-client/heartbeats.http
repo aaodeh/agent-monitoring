@@ -1,0 +1,82 @@
+### Agent Monitoring — manual heartbeat requests
+### Requires the "REST Client" VS Code extension.
+### Run `docker compose up` first, then click "Send Request" above any block below.
+
+@baseUrl = http://localhost:3000
+
+### Register / heartbeat - Agent 1 (New York), healthy
+POST {{baseUrl}}/api/heartbeat
+Content-Type: application/json
+
+{
+  "agentId": "agent-001",
+  "name": "NYC Edge Node",
+  "status": "ok",
+  "timestamp": "{{$datetime iso8601}}",
+  "lat": 40.7128,
+  "lon": -74.0060,
+  "expectedIntervalSeconds": 30
+}
+
+### Register / heartbeat - Agent 2 (Los Angeles), healthy
+POST {{baseUrl}}/api/heartbeat
+Content-Type: application/json
+
+{
+  "agentId": "agent-002",
+  "name": "LA Edge Node",
+  "status": "ok",
+  "timestamp": "{{$datetime iso8601}}",
+  "lat": 34.0522,
+  "lon": -118.2437,
+  "expectedIntervalSeconds": 30
+}
+
+### Register / heartbeat - Agent 3 (Chicago), self-reports degraded
+POST {{baseUrl}}/api/heartbeat
+Content-Type: application/json
+
+{
+  "agentId": "agent-003",
+  "name": "Chicago Edge Node",
+  "status": "degraded",
+  "timestamp": "{{$datetime iso8601}}",
+  "lat": 41.8781,
+  "lon": -87.6298,
+  "expectedIntervalSeconds": 30
+}
+
+### Register / heartbeat - Agent 4 (Seattle), no lat/lon given (server assigns a random demo location)
+POST {{baseUrl}}/api/heartbeat
+Content-Type: application/json
+
+{
+  "agentId": "agent-004",
+  "name": "Seattle Edge Node",
+  "status": "ok",
+  "timestamp": "{{$datetime iso8601}}"
+}
+
+### List all agents with derived liveness status (one row per agent)
+GET {{baseUrl}}/api/agents
+
+### --- Bad request examples (for testing validation) ---
+
+### Missing agentId -> 400
+POST {{baseUrl}}/api/heartbeat
+Content-Type: application/json
+
+{
+  "status": "ok",
+  "timestamp": "{{$datetime iso8601}}"
+}
+
+### Invalid timestamp -> 400
+POST {{baseUrl}}/api/heartbeat
+Content-Type: application/json
+
+{
+  "agentId": "agent-001",
+  "status": "ok",
+  "timestamp": "not-a-date"
+}

@@ -1,0 +1,46 @@
+### Simulates a client going quiet so you can watch the liveness status
+### flip ONLINE -> DELAYED -> ERROR in the dashboard / Grafana.
+###
+### With the default .env settings:
+###   DEFAULT_EXPECTED_INTERVAL_SECONDS=30
+###   DELAYED_AFTER_MISSED=1   (1 missed interval -> DELAYED)
+###   ERROR_AFTER_MISSED=3     (3 missed intervals -> ERROR)
+###   CHECK_INTERVAL_SECONDS=10 (worker polls every 10s)
+###
+### Steps:
+###  1. Send the request below once to register "agent-flaky" as ONLINE.
+###  2. Open the dashboard at http://localhost:3000 and watch agent-flaky.
+###  3. Do NOT send another heartbeat. After ~30s it should flip to DELAYED,
+###     after ~90s (3 x 30s) it should flip to ERROR.
+###  4. Send the same request again at any point to bring it back to ONLINE.
+
+@baseUrl = http://localhost:3000
+
+### Step 1: register agent-flaky with a short 30s expected interval
+POST {{baseUrl}}/api/heartbeat
+Content-Type: application/json
+
+{
+  "agentId": "agent-flaky",
+  "name": "Flaky Test Agent",
+  "status": "ok",
+  "timestamp": "{{$datetime iso8601}}",
+  "lat": 47.6062,
+  "lon": -122.3321,
+  "expectedIntervalSeconds": 30
+}
+
+### Step 4: send this again whenever you want to recover it back to ONLINE
+POST {{baseUrl}}/api/heartbeat
+Content-Type: application/json
+
+{
+  "agentId": "agent-flaky",
+  "name": "Flaky Test Agent",
+  "status": "ok",
+  "timestamp": "{{$datetime iso8601}}",
+  "expectedIntervalSeconds": 30
+}
+
+### Check its current liveness status at any time
+GET {{baseUrl}}/api/agents

@@ -1,0 +1,210 @@
+{
+  "title": "Agent Monitoring",
+  "uid": "agent-monitoring-overview",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Total Agents",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 8, "x": 0, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "agent-monitoring-postgres" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "fixed", "fixedColor": "blue" },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] }
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "agent-monitoring-postgres" },
+          "format": "table",
+          "rawSql": "SELECT count(*) AS total_agents FROM agents",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Agents Delayed",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 8, "x": 8, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "agent-monitoring-postgres" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "fixed", "fixedColor": "yellow" },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "yellow", "value": null }] }
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "agent-monitoring-postgres" },
+          "format": "table",
+          "rawSql": "SELECT count(*) AS delayed_agents FROM agents WHERE liveness_status = 'DELAYED'",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Agents Failing",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 8, "x": 16, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "agent-monitoring-postgres" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "fixed", "fixedColor": "red" },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }] }
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "agent-monitoring-postgres" },
+          "format": "table",
+          "rawSql": "SELECT count(*) AS error_agents FROM agents WHERE liveness_status = 'ERROR'",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Agent Locations",
+      "type": "geomap",
+      "gridPos": { "h": 18, "w": 16, "x": 0, "y": 4 },
+      "datasource": { "type": "postgres", "uid": "agent-monitoring-postgres" },
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 1 },
+              { "color": "red", "value": 2 }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "status_code" },
+            "properties": [{ "id": "color", "value": { "mode": "thresholds" } }]
+          }
+        ]
+      },
+      "options": {
+        "view": { "id": "fit", "lat": 39.8, "lon": -98.5, "zoom": 4 },
+        "basemap": {
+          "type": "carto",
+          "name": "Basemap",
+          "config": { "theme": "dark" }
+        },
+        "layers": [
+          {
+            "type": "markers",
+            "name": "Agents",
+            "location": { "mode": "coords", "latitude": "lat", "longitude": "lon" },
+            "config": {
+              "style": {
+                "size": { "fixed": 9, "min": 5, "max": 15 },
+                "color": { "field": "status_code", "fixed": "dark-green" },
+                "opacity": 0.9,
+                "symbol": { "fixed": "img/icons/marker/circle.svg", "mode": "fixed" }
+              },
+              "showLegend": false
+            },
+            "tooltip": true
+          }
+        ],
+        "controls": {
+          "showZoom": true,
+          "mouseWheelZoom": true,
+          "showAttribution": true,
+          "showScale": false,
+          "showMeasure": false,
+          "showDebug": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "agent-monitoring-postgres" },
+          "format": "table",
+          "rawSql": "SELECT agent_id, name, lat, lon, liveness_status, reported_status, missed_count, CASE liveness_status WHEN 'ONLINE' THEN 0 WHEN 'DELAYED' THEN 1 WHEN 'ERROR' THEN 2 ELSE 3 END AS status_code FROM agents WHERE lat IS NOT NULL AND lon IS NOT NULL",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Agent Status",
+      "type": "table",
+      "gridPos": { "h": 18, "w": 8, "x": 16, "y": 4 },
+      "datasource": { "type": "postgres", "uid": "agent-monitoring-postgres" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "left", "cellOptions": { "type": "color-background" } },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "ONLINE": { "color": "green", "index": 0 },
+                "DELAYED": { "color": "yellow", "index": 1 },
+                "ERROR": { "color": "red", "index": 2 }
+              }
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "agent_id" },
+            "properties": [
+              { "id": "custom.cellOptions", "value": { "type": "auto" } },
+              { "id": "mappings", "value": [] }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "agent-monitoring-postgres" },
+          "format": "table",
+          "rawSql": "SELECT agent_id, liveness_status AS status FROM agents ORDER BY agent_id",
+          "refId": "A"
+        }
+      ]
+    }
+  ]
+}

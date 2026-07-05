@@ -1,0 +1,21 @@
+# NOTE: credentials here must match POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB
+# in your .env file. Grafana provisioning files are not interpolated with the
+# same .env, so update this file if you change those values.
+apiVersion: 1
+
+datasources:
+  - name: Postgres
+    uid: agent-monitoring-postgres
+    type: postgres
+    access: proxy
+    url: db:5432
+    database: agent_monitoring
+    user: agent_user
+    isDefault: true
+    editable: true
+    secureJsonData:
+      password: agent_pass
+    jsonData:
+      sslmode: disable
+      postgresVersion: 1600
+      timescaledb: false
