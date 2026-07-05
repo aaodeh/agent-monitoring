@@ -25,14 +25,37 @@ as a secondary dashboard (map, stat counts, status table) reading directly from 
 
 ## Running it
 
+Start everything (build images the first time, or after a code change):
+
 ```bash
-cp .env.example .env
-docker compose up --build
+cp .env.example .env   # first time only
+docker compose up -d --build
 ```
+
+Just start it again later, without rebuilding (faster, keeps existing containers):
+
+```bash
+docker compose up -d
+```
+
+Stop everything (data in Postgres/Grafana is preserved in their volumes):
+
+```bash
+docker compose down
+```
+
+Stop AND wipe all data (fresh slate — agents, Grafana settings, everything):
+
+```bash
+docker compose down -v
+```
+
+Once running:
 
 - Dashboard: http://localhost:3000
 - Grafana: http://localhost:3001 (default admin/admin, see `.env`)
-- Postgres: localhost:5432 (for local inspection with any SQL client)
+- Postgres: localhost:5432 (for local inspection with any SQL client — see
+  [Viewing the database](#viewing-the-database) below)
 
 All ports, database credentials, and monitor thresholds are controlled via `.env`
 (see `.env.example` for the full list). If you change `POSTGRES_USER` /
@@ -57,6 +80,20 @@ Content-Type: application/json
 }
 ```
 
+Example with curl:
+
+```bash
+curl -X POST http://localhost:3000/api/heartbeat \
+  -H "Content-Type: application/json" \
+  -d '{
+    "agentId": "agent-001",
+    "status": "ok",
+    "timestamp": "2026-07-05T12:00:00Z",
+    "lat": 40.7128,
+    "lon": -74.0060
+  }'
+```
+
 Every heartbeat overwrites that agent's single row: liveness status resets to `ONLINE`,
 missed count resets to zero. `status` (the agent's self-report, e.g. `ok` / `degraded`)
 is stored and displayed separately from `liveness_status` (the server-derived liveness
@@ -66,6 +103,25 @@ alive.
 `GET /api/agents` returns all known agents (one row each) with their current liveness
 status, last heartbeat time, and seconds since last heartbeat, for the dashboard and
 Grafana.
+
+## Viewing the database
+
+Quickest, no extra install — open a `psql` shell inside the running `db` container:
+
+```bash
+docker exec -it agent-monitoring-db-1 psql -U agent_user -d agent_monitoring
+```
+
+Then e.g. `SELECT * FROM agents;`, `\dt` to list tables, `\q` to quit. Or run a single
+query without an interactive shell:
+
+```bash
+docker exec agent-monitoring-db-1 psql -U agent_user -d agent_monitoring -c "SELECT * FROM agents;"
+```
+
+To use a GUI client instead (pgAdmin, DBeaver, TablePlus, etc.), connect to
+`localhost:5432` using the `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` values
+from your `.env` (defaults: `agent_user` / `agent_pass` / `agent_monitoring`).
 
 ## Testing with the REST Client extension
 
